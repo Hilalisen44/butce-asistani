@@ -2,7 +2,24 @@
 Uygulamanın giriş noktası. Sayfa adresleri (route) burada tanımlanır.
 """
 import os
+from pathlib import Path
 from datetime import timedelta
+
+
+def _env_yukle():
+    """.env dosyasındaki gizli ayarları (API anahtarı gibi) okur.
+    .env, .gitignore'da olduğu için GitHub'a gitmez."""
+    yol = Path(__file__).parent / ".env"
+    if not yol.exists():
+        return
+    for satir in yol.read_text(encoding="utf-8").splitlines():
+        satir = satir.strip()
+        if satir and not satir.startswith("#") and "=" in satir:
+            ad, deger = satir.split("=", 1)
+            os.environ.setdefault(ad.strip(), deger.strip().strip('"').strip("'"))
+
+
+_env_yukle()   # diğer importlardan ÖNCE çalışmalı
 from flask import Flask, render_template, request, redirect, url_for, flash, session
 
 from is_katmani.kimlik import kayit_ol, giris_dogrula, KimlikHatasi
@@ -14,6 +31,7 @@ from veri import islem_veri, kategori_veri
 from datetime import date
 from is_katmani.doviz_servisi import guncel_kurlar, tl_cevir
 from is_katmani.rapor_kurallari import panel_ozeti, yonetici_ozeti, kategori_olustur, YonetimHatasi
+from is_katmani.ai_asistan import kategori_oner, tasarruf_icgorusu, ai_aktif_mi
 app = Flask(__name__, template_folder="sunum/sablonlar")
 
 # Oturum çerezini imzalamak için gizli anahtar.
@@ -198,7 +216,23 @@ def doviz():
         bakiye=bakiye,
         karsilik=tl_cevir(bakiye, sonuc["kurlar"]),
     )
-
+# ---------------- Yapay Zekâ Asistanı (Hafta 10) ----------------
+@app.route("/asistan", methods=["GET", "POST"])
+@giris_gerekli
+def asistan():
+    oneri = None
+    if request.method == "POST":
+        oneri = kategori_oner(request.form.get("aciklama"))
+        if oneri.get("hata"):
+            flash(oneri["hata"], "hata")
+            oneri = None
+    return render_template(
+        "asistan.html",
+        oneri=oneri,
+        icgoru=tasarruf_icgorusu(session["kullanici_id"]),
+        ai_aktif=ai_aktif_mi(),
+        bugun=date.today().isoformat(),
+    )
 
 if __name__ == "__main__":
     app.run(debug=True)

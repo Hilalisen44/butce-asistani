@@ -39,6 +39,7 @@
       <a href="{{ url_for('islemler') }}">İşlemler</a>
       <a href="{{ url_for('butce') }}">Bütçe</a>
       <a href="{{ url_for('doviz') }}">Döviz</a>
+            <a href="{{ url_for('asistan') }}">🤖 Asistan</a>
       {% if session.get('rol') == 'yonetici' %}
         <a href="{{ url_for('yonetici') }}">Yönetici</a>
       {% endif %}
