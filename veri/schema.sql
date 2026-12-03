@@ -47,3 +47,19 @@ CREATE TABLE IF NOT EXISTS doviz_kuru (
     kur          REAL NOT NULL CHECK (kur > 0),  -- 1 birim kaç TL
     guncellenme  TEXT NOT NULL               -- en son ne zaman çekildi
 );
+
+-- Hafta 11: Fiş okuma kayıtları (fotoğraf saklanmaz, sadece okunan bilgiler)
+CREATE TABLE IF NOT EXISTS fis (
+    id             INTEGER PRIMARY KEY AUTOINCREMENT,
+    kullanici_id   INTEGER NOT NULL,
+    yuklenme       TEXT NOT NULL,
+    okunan_magaza  TEXT,
+    okunan_tutar   REAL,
+    okunan_tarih   TEXT,
+    durum          TEXT NOT NULL DEFAULT 'okundu'
+                   CHECK (durum IN ('okundu', 'okunamadi', 'onaylandi')),
+    islem_id       INTEGER UNIQUE,
+    FOREIGN KEY (kullanici_id) REFERENCES kullanici(id) ON DELETE CASCADE,
+    FOREIGN KEY (islem_id)     REFERENCES islem(id)     ON DELETE SET NULL
+);
+CREATE INDEX IF NOT EXISTS idx_fis_kullanici ON fis(kullanici_id);

@@ -1,0 +1,34 @@
+{% extends "taban.html" %}
+{% block baslik %}Fiş Okuma{% endblock %}
+{% block icerik %}
+<h2>🧾 Fiş Fotoğrafı Okuma</h2>
+<p>Fişin fotoğrafını yükle. Yapay zekâ mağaza adını, tarihi ve toplam tutarı okusun. Sen kontrol edip onaylayınca işlem olarak eklenir.</p>
+
+<form method="post" enctype="multipart/form-data" class="satir-form">
+  <label>Fiş fotoğrafı (JPG / PNG, en fazla 4 MB)
+    <input type="file" name="fis" accept="image/jpeg,image/png" required>
+  </label>
+  <button type="submit">Yükle ve oku</button>
+</form>
+<p style="color:#555"><small>🔒 Fotoğraf sunucuda saklanmaz, sadece okunan bilgiler kaydedilir.</small></p>
+
+<h3>Yüklediğin fişler</h3>
+<table>
+  <tr><th>Yüklenme</th><th>Mağaza</th><th>Tutar</th><th>Durum</th><th></th></tr>
+  {% for f in fisler %}
+  <tr>
+    <td>{{ f.yuklenme }}</td>
+    <td>{{ f.okunan_magaza or '-' }}</td>
+    <td>{% if f.okunan_tutar %}{{ "%.2f"|format(f.okunan_tutar) }} TL{% else %}-{% endif %}</td>
+    <td>
+      {% if f.durum == 'onaylandi' %}✅ İşleme eklendi{% if not f.islem_id %} (işlem silinmiş){% endif %}
+      {% elif f.durum == 'okundu' %}🟡 Onay bekliyor
+      {% else %}🔴 Okunamadı{% endif %}
+    </td>
+    <td>{% if f.durum != 'onaylandi' %}<a href="{{ url_for('fis_duzelt', fis_id=f.id) }}">Düzelt / Onayla</a>{% endif %}</td>
+  </tr>
+  {% else %}
+  <tr><td colspan="5">Henüz fiş yüklemedin.</td></tr>
+  {% endfor %}
+</table>
+{% endblock %}

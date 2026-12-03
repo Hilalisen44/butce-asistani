@@ -32,6 +32,8 @@ from datetime import date
 from is_katmani.doviz_servisi import guncel_kurlar, tl_cevir
 from is_katmani.rapor_kurallari import panel_ozeti, yonetici_ozeti, kategori_olustur, YonetimHatasi
 from is_katmani.ai_asistan import kategori_oner, tasarruf_icgorusu, ai_aktif_mi
+from is_katmani.fis_okuyucu import fis_isle, fis_bul, fis_onayla, FisHatasi
+from veri import fis_veri
 app = Flask(__name__, template_folder="sunum/sablonlar")
 
 # Oturum çerezini imzalamak için gizli anahtar.
@@ -231,6 +233,59 @@ def asistan():
         oneri=oneri,
         icgoru=tasarruf_icgorusu(session["kullanici_id"]),
         ai_aktif=ai_aktif_mi(),
+        bugun=date.today().isoformat(),
+    )
+# ---------------- Fiş Okuma (Hafta 11) ----------------
+app.config["MAX_CONTENT_LENGTH"] = 5 * 1024 * 1024   # 5 MB'tan büyük yükleme reddedilir
+
+
+@app.errorhandler(413)
+def dosya_buyuk(hata):
+    flash("Dosya cok buyuk (en fazla 4 MB).", "hata")
+    return redirect(url_for("fisler"))
+
+
+@app.route("/fis", methods=["GET", "POST"])
+@giris_gerekli
+def fisler():
+    kullanici_id = session["kullanici_id"]
+    if request.method == "POST":
+        try:
+            fis_id = fis_isle(kullanici_id, request.files.get("fis"))
+            return redirect(url_for("fis_duzelt", fis_id=fis_id))
+        except FisHatasi as hata:
+            flash(str(hata), "hata")
+            return redirect(url_for("fisler"))
+    return render_template("fis.html", fisler=fis_veri.fisleri_listele(kullanici_id))
+
+
+@app.route("/fis/<int:fis_id>", methods=["GET", "POST"])
+@giris_gerekli
+def fis_duzelt(fis_id):
+    kullanici_id = session["kullanici_id"]
+    try:
+        fis = fis_bul(kullanici_id, fis_id)          # sahiplik kontrolü
+    except FisHatasi as hata:
+        flash(str(hata), "hata")
+        return redirect(url_for("fisler"))
+
+    if request.method == "POST":
+        try:
+            fis_onayla(kullanici_id, fis_id, request.form.get("kategori_id"),
+                       request.form.get("tutar"), request.form.get("tarih"),
+                       request.form.get("aciklama"))
+            flash("Fis islem olarak eklendi.", "basari")
+            return redirect(url_for("fisler"))
+        except FisHatasi as hata:
+            flash(str(hata), "hata")
+
+    # Hafta 10 ile entegrasyon: mağaza adına göre kategori öner
+    oneri = kategori_oner(fis["okunan_magaza"]) if fis["okunan_magaza"] else None
+    return render_template(
+        "fis_duzelt.html",
+        fis=fis,
+        oneri=oneri,
+        kategoriler=kategori_veri.kategorileri_listele(),
         bugun=date.today().isoformat(),
     )
 
