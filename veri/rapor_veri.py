@@ -88,3 +88,44 @@ def kategori_ekle(ad, tur):
         raise
     finally:
         baglanti.close()
+
+
+# ---------------- Hafta 12: Trend raporu ----------------
+def aylik_toplamlar(kullanici_id, baslangic_ay):
+    """Başlangıç ayından itibaren her ayın gelir ve gider toplamı."""
+    baglanti = baglanti_al()
+    try:
+        return baglanti.execute(
+            """
+            SELECT substr(i.tarih, 1, 7) AS ay,
+                   COALESCE(SUM(CASE WHEN k.tur = 'gelir' THEN i.tutar END), 0) AS gelir,
+                   COALESCE(SUM(CASE WHEN k.tur = 'gider' THEN i.tutar END), 0) AS gider
+            FROM islem i
+            JOIN kategori k ON i.kategori_id = k.id
+            WHERE i.kullanici_id = ? AND substr(i.tarih, 1, 7) >= ?
+            GROUP BY ay
+            ORDER BY ay
+            """,
+            (kullanici_id, baslangic_ay),
+        ).fetchall()
+    finally:
+        baglanti.close()
+
+
+def donem_kategori_giderleri(kullanici_id, baslangic_ay):
+    """Başlangıç ayından itibaren kategori bazlı gider toplamı ve işlem sayısı."""
+    baglanti = baglanti_al()
+    try:
+        return baglanti.execute(
+            """
+            SELECT k.ad AS kategori, SUM(i.tutar) AS toplam, COUNT(i.id) AS adet
+            FROM islem i
+            JOIN kategori k ON i.kategori_id = k.id
+            WHERE i.kullanici_id = ? AND k.tur = 'gider' AND substr(i.tarih, 1, 7) >= ?
+            GROUP BY k.ad
+            ORDER BY toplam DESC
+            """,
+            (kullanici_id, baslangic_ay),
+        ).fetchall()
+    finally:
+        baglanti.close()

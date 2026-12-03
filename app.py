@@ -20,7 +20,7 @@ def _env_yukle():
 
 
 _env_yukle()   # diğer importlardan ÖNCE çalışmalı
-from flask import Flask, render_template, request, redirect, url_for, flash, session
+from flask import Flask, render_template, request, redirect, url_for, flash, session, Response
 
 from is_katmani.kimlik import kayit_ol, giris_dogrula, KimlikHatasi
 from sunum.yetki import giris_gerekli, yonetici_gerekli
@@ -30,7 +30,7 @@ from is_katmani.butce_kurallari import hedef_belirle, hedef_durumlari, kategori_
 from veri import islem_veri, kategori_veri
 from datetime import date
 from is_katmani.doviz_servisi import guncel_kurlar, tl_cevir
-from is_katmani.rapor_kurallari import panel_ozeti, yonetici_ozeti, kategori_olustur, YonetimHatasi
+from is_katmani.rapor_kurallari import panel_ozeti, yonetici_ozeti, kategori_olustur, YonetimHatasi, trend_raporu, rapor_csv
 from is_katmani.ai_asistan import kategori_oner, tasarruf_icgorusu, ai_aktif_mi
 from is_katmani.fis_okuyucu import fis_isle, fis_bul, fis_onayla, FisHatasi
 from veri import fis_veri
@@ -287,6 +287,24 @@ def fis_duzelt(fis_id):
         oneri=oneri,
         kategoriler=kategori_veri.kategorileri_listele(),
         bugun=date.today().isoformat(),
+    )
+# ---------------- Harcama Trendi ve Rapor (Hafta 12) ----------------
+@app.route("/rapor")
+@giris_gerekli
+def rapor():
+    ay_sayisi = request.args.get("donem", 6, type=int)
+    return render_template("rapor.html", r=trend_raporu(session["kullanici_id"], ay_sayisi))
+
+
+@app.route("/rapor/csv")
+@giris_gerekli
+def rapor_indir():
+    ay_sayisi = request.args.get("donem", 6, type=int)
+    r = trend_raporu(session["kullanici_id"], ay_sayisi)
+    return Response(
+        rapor_csv(r),
+        mimetype="text/csv",
+        headers={"Content-Disposition": f"attachment; filename=harcama_raporu_{r['ay_sayisi']}ay.csv"},
     )
 
 if __name__ == "__main__":
