@@ -5,45 +5,94 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block baslik %}Bütçe Asistanı{% endblock %}</title>
   <style>
-    body { font-family: Arial, sans-serif; background: #f4f6fb; margin: 0; color: #222; }
-    nav { background: #2d6cdf; padding: 12px 20px; display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
-    nav a { color: #fff; text-decoration: none; font-weight: bold; }
-    nav .sag { margin-left: auto; color: #fff; }
-    main { max-width: 860px; margin: 32px auto; background: #fff; padding: 24px;
-           border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,.08); }
-    label { display: block; margin-top: 12px; }
-    input, select { width: 100%; padding: 10px; margin-top: 4px; border: 1px solid #ccc;
-                    border-radius: 6px; box-sizing: border-box; font-size: 15px; }
-    button { margin-top: 18px; width: 100%; padding: 12px; background: #2d6cdf; color: #fff;
-             border: none; border-radius: 6px; font-size: 16px; cursor: pointer; }
+    /* ---- Genel ---- */
+    body {
+      font-family: "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+      margin: 0; color: #1f2937; min-height: 100vh;
+      /* Renkli yumuşak lekeler + belli belirsiz nokta deseni */
+      background:
+        radial-gradient(circle at 1px 1px, rgba(45,108,223,.12) 1px, transparent 0) 0 0 / 22px 22px,
+        radial-gradient(circle at 8% 12%, rgba(45,108,223,.28), transparent 38%),
+        radial-gradient(circle at 92% 18%, rgba(29,154,138,.26), transparent 36%),
+        radial-gradient(circle at 75% 95%, rgba(245,166,35,.22), transparent 42%),
+        radial-gradient(circle at 15% 90%, rgba(155,93,229,.16), transparent 38%),
+        #f3f6fc;
+      background-attachment: fixed;
+    }
+
+    /* ---- Üst menü ---- */
+    nav {
+      position: sticky; top: 0; z-index: 10;
+      background: linear-gradient(90deg, #1f4fa8, #2d6cdf 60%, #1d9a8a);
+      padding: 10px 20px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap;
+      box-shadow: 0 2px 10px rgba(31,79,168,.25);
+    }
+    nav a { color: #fff; text-decoration: none; font-weight: 600; padding: 6px 10px; border-radius: 8px; transition: background .15s; }
+    nav a:hover { background: rgba(255,255,255,.15); }
+    nav a.aktif { background: rgba(255,255,255,.25); }
+    nav a.logo { font-size: 18px; margin-right: 8px; }
+    nav .sag { margin-left: auto; color: #e6eeff; }
+
+    /* ---- İçerik kartı ---- */
+    main {
+      max-width: 880px; margin: 32px auto; background: rgba(255,255,255,.96); padding: 28px;
+      border-radius: 16px; border: 1px solid #e3e9f5;
+      box-shadow: 0 10px 30px rgba(31,79,168,.10);
+    }
+    h2 { margin-top: 0; color: #1f4fa8; }
+    main a { color: #1f4fa8; }
+    h3 { color: #1f3b70; }
+
+    /* ---- Formlar ---- */
+    label { display: block; margin-top: 12px; font-weight: 600; font-size: 14px; color: #374151; }
+    input, select { width: 100%; padding: 10px; margin-top: 4px; border: 1px solid #cfd8e8;
+                    border-radius: 8px; box-sizing: border-box; font-size: 15px; background: #fbfcff; }
+    input:focus, select:focus { outline: none; border-color: #2d6cdf; box-shadow: 0 0 0 3px rgba(45,108,223,.18); }
+    button { margin-top: 18px; width: 100%; padding: 12px; color: #fff; border: none; border-radius: 8px;
+             font-size: 16px; font-weight: 600; cursor: pointer;
+             background: linear-gradient(90deg, #2d6cdf, #1f4fa8); transition: transform .1s, box-shadow .15s; }
+    button:hover { box-shadow: 0 4px 12px rgba(45,108,223,.35); transform: translateY(-1px); }
     button.kucuk { width: auto; margin: 0; padding: 6px 12px; font-size: 13px; background: #d64545; }
-    .mesaj { padding: 10px; border-radius: 6px; margin-bottom: 12px; }
-    .hata { background: #fde2e2; color: #a40000; }
-    .basari { background: #e0f5e6; color: #14662b; }
+
+    /* ---- Mesajlar ---- */
+    .mesaj { padding: 10px 14px; border-radius: 8px; margin-bottom: 12px; }
+    .hata { background: #fde2e2; color: #a40000; border-left: 4px solid #d64545; }
+    .basari { background: #e0f5e6; color: #14662b; border-left: 4px solid #2e9e5b; }
+
+    /* ---- Düzen ---- */
     .satir-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
                   gap: 0 12px; align-items: end; }
     .ozet { display: flex; gap: 12px; margin: 16px 0; flex-wrap: wrap; }
-    .kutu { flex: 1; min-width: 140px; padding: 14px; border-radius: 8px; background: #eef2fb; text-align: center; }
-    .kutu strong { font-size: 20px; }
+    .kutu { flex: 1; min-width: 140px; padding: 14px; border-radius: 12px; text-align: center;
+            background: #fff; border: 1px solid #e3e9f5; border-top: 4px solid #2d6cdf;
+            box-shadow: 0 2px 8px rgba(31,79,168,.06); }
+    .kutu strong { font-size: 20px; color: #1f3b70; }
+
+    /* ---- Tablolar ---- */
     table { width: 100%; border-collapse: collapse; margin-top: 16px; }
-    th, td { padding: 10px; border-bottom: 1px solid #eee; text-align: left; }
+    th { background: #eef3fc; color: #1f3b70; font-size: 14px; }
+    th, td { padding: 10px; border-bottom: 1px solid #edf0f6; text-align: left; }
+    tr:hover td { background: #f8faff; }
     td.gelir { color: #14662b; font-weight: bold; }
     td.gider { color: #a40000; font-weight: bold; }
+
+    footer { text-align: center; color: #6b7280; font-size: 13px; padding: 0 0 24px; }
   </style>
 </head>
 <body>
-    <nav>
-    <a href="{{ url_for('ana_sayfa') }}">💰 Bütçe Asistanı</a>
+  <nav>
+    {% set e = request.endpoint %}
+    <a class="logo" href="{{ url_for('ana_sayfa') }}">💰 Bütçe Asistanı</a>
     {% if session.get('kullanici_id') %}
-      <a href="{{ url_for('panel') }}">Panel</a>
-      <a href="{{ url_for('islemler') }}">İşlemler</a>
-      <a href="{{ url_for('butce') }}">Bütçe</a>
-      <a href="{{ url_for('doviz') }}">Döviz</a>
-            <a href="{{ url_for('rapor') }}">📈 Rapor</a>
-            <a href="{{ url_for('asistan') }}">🤖 Asistan</a>
-                  <a href="{{ url_for('fisler') }}">🧾 Fiş</a>
+      <a href="{{ url_for('panel') }}" class="{{ 'aktif' if e == 'panel' }}">Panel</a>
+      <a href="{{ url_for('islemler') }}" class="{{ 'aktif' if e == 'islemler' }}">İşlemler</a>
+      <a href="{{ url_for('butce') }}" class="{{ 'aktif' if e == 'butce' }}">Bütçe</a>
+      <a href="{{ url_for('doviz') }}" class="{{ 'aktif' if e == 'doviz' }}">Döviz</a>
+      <a href="{{ url_for('rapor') }}" class="{{ 'aktif' if e == 'rapor' }}">📈 Rapor</a>
+      <a href="{{ url_for('asistan') }}" class="{{ 'aktif' if e == 'asistan' }}">🤖 Asistan</a>
+      <a href="{{ url_for('fisler') }}" class="{{ 'aktif' if e in ('fisler', 'fis_duzelt') }}">🧾 Fiş</a>
       {% if session.get('rol') == 'yonetici' %}
-        <a href="{{ url_for('yonetici') }}">Yönetici</a>
+        <a href="{{ url_for('yonetici') }}" class="{{ 'aktif' if e == 'yonetici' }}">Yönetici</a>
       {% endif %}
       <span class="sag">{{ session.get('ad') }} · <a href="{{ url_for('cikis') }}">Çıkış</a></span>
     {% else %}
@@ -56,5 +105,6 @@
     {% endfor %}
     {% block icerik %}{% endblock %}
   </main>
+  <footer>P29 · Kişisel Bütçe ve Harcama Analiz Asistanı · Hilal İsen</footer>
 </body>
 </html>
